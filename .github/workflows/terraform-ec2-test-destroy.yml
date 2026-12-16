@@ -1,0 +1,66 @@
+
+name: Terraform EC2 Test Destroy
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_destroy:
+        description: 'Type DESTROY to delete the EC2 test infrastructure'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: terraform-ec2-test
+  cancel-in-progress: false
+
+jobs:
+  destroy:
+    name: Destroy Test EC2
+    if: inputs.confirm_destroy == 'DESTROY'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    environment:
+      name: Production
+
+    env:
+      TF_IN_AUTOMATION: true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.3"
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: GitHubEC2TestDestroy
+
+      - name: Verify AWS Identity
+        run: aws sts get-caller-identity
+
+      - name: Terraform Init
+        working-directory: terraform/environments/ec2-test
+        run: terraform init -input=false
+
+      - name: Terraform Destroy Plan
+        working-directory: terraform/environments/ec2-test
+        run: terraform plan -destroy -input=false -out=destroy.tfplan
+
+      - name: Display Destroy Plan
+        working-directory: terraform/environments/ec2-test
+        run: terraform show -no-color destroy.tfplan
+
+      - name: Terraform Destroy
+        working-directory: terraform/environments/ec2-test
+        run: terraform apply -input=false destroy.tfplan

@@ -1,0 +1,64 @@
+
+name: Terraform EC2 Test Apply
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: terraform-ec2-test
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    name: Provision Test EC2
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    environment:
+      name: Production
+
+    env:
+      TF_IN_AUTOMATION: true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.3"
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          role-session-name: GitHubEC2TestApply
+
+      - name: Verify AWS Identity
+        run: aws sts get-caller-identity
+
+      - name: Terraform Init
+        working-directory: terraform/environments/ec2-test
+        run: terraform init -input=false
+
+      - name: Terraform Format
+        working-directory: terraform/environments/ec2-test
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Validate
+        working-directory: terraform/environments/ec2-test
+        run: terraform validate
+
+      - name: Terraform Plan
+        working-directory: terraform/environments/ec2-test
+        run: terraform plan -input=false -out=tfplan
+
+      - name: Terraform Apply
+        working-directory: terraform/environments/ec2-test
+        run: terraform apply -input=false tfplan
