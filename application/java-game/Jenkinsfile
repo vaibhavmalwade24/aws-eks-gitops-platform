@@ -1,0 +1,58 @@
+pipeline {
+    agent { label 'docker' }
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+    }
+
+    environment {
+        APP_IMAGE = 'tic-tac-toe'
+        APP_TAG = "${BUILD_NUMBER}"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Unit Tests') {
+            steps {
+                sh './mvnw -B clean test'
+            }
+            post {
+                always {
+                    junit 'target/surefire-reports/*.xml'
+                }
+            }
+        }
+
+        stage('Package') {
+            steps {
+                sh './mvnw -B package -DskipTests'
+                archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                sh 'docker build -t ${APP_IMAGE}:${APP_TAG} .'
+            }
+        }
+
+        stage('Trivy Image Scan') {
+            steps {
+                sh 'trivy image --exit-code 1 --severity HIGH,CRITICAL ${APP_IMAGE}:${APP_TAG}'
+            }
+        }
+    }
+
+    post {
+        always {
+            sh 'docker image rm ${APP_IMAGE}:${APP_TAG} || true'
+            cleanWs()
+        }
+    }
+}

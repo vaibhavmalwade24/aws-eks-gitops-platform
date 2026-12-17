@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Play Tic Tac Toe with a friend.">
+  <title>Tic Tac Toe | DevOps Lab</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="app">
+    <header>
+      <p class="eyebrow">TWO PLAYER GAME</p>
+      <h1>Tic Tac Toe</h1>
+      <p class="subtitle">A simple game, built for a complete CI/CD journey.</p>
+    </header>
+
+    <section class="game-card" aria-label="Tic Tac Toe game">
+      <div class="game-meta">
+        <span id="status" role="status" aria-live="polite">Starting a new game…</span>
+        <span class="turn" id="turn">X's turn</span>
+      </div>
+      <div class="board" id="board" role="grid" aria-label="Game board">
+        <button class="cell" data-index="0" aria-label="Row 1 column 1"></button>
+        <button class="cell" data-index="1" aria-label="Row 1 column 2"></button>
+        <button class="cell" data-index="2" aria-label="Row 1 column 3"></button>
+        <button class="cell" data-index="3" aria-label="Row 2 column 1"></button>
+        <button class="cell" data-index="4" aria-label="Row 2 column 2"></button>
+        <button class="cell" data-index="5" aria-label="Row 2 column 3"></button>
+        <button class="cell" data-index="6" aria-label="Row 3 column 1"></button>
+        <button class="cell" data-index="7" aria-label="Row 3 column 2"></button>
+        <button class="cell" data-index="8" aria-label="Row 3 column 3"></button>
+      </div>
+      <button class="new-game" id="newGame">New game</button>
+      <p class="message" id="message"></p>
+    </section>
+    <footer>Java 21 · Spring Boot · PostgreSQL</footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
