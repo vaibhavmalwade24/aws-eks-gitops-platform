@@ -9,6 +9,9 @@ pipeline {
     environment {
         APP_IMAGE = 'tic-tac-toe'
         APP_TAG = "${BUILD_NUMBER}"
+        AWS_REGION = 'us-east-1'
+        ECR_REGISTRY = '396608780390.dkr.ecr.us-east-1.amazonaws.com'
+        ECR_REPOSITORY = '396608780390.dkr.ecr.us-east-1.amazonaws.com/tic-tac-toe'
     }
 
     stages {
@@ -48,11 +51,40 @@ pipeline {
             }
         }
 
+        stage('ECR Login') {
+            steps {
+                sh '''
+                    aws ecr get-login-password --region ${AWS_REGION} |
+                    docker login --username AWS --password-stdin ${ECR_REGISTRY}
+                '''
+            }
+        }
+
+        stage('Docker Tag') {
+            steps {
+                sh '''
+                    docker tag ${APP_IMAGE}:${APP_TAG} \
+                    ${ECR_REPOSITORY}:${APP_TAG}
+                '''
+            }
+        }
+
+        stage('Push to ECR') {
+            steps {
+                sh '''
+                    docker push ${ECR_REPOSITORY}:${APP_TAG}
+                '''
+            }
+        }
     }
 
     post {
         always {
-            sh 'docker image rm ${APP_IMAGE}:${APP_TAG} || true'
+            sh '''
+                docker image rm ${APP_IMAGE}:${APP_TAG} || true
+                docker image rm ${ECR_REPOSITORY}:${APP_TAG} || true
+                docker logout ${ECR_REGISTRY} || true
+            '''
             cleanWs()
         }
     }
