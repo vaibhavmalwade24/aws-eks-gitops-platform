@@ -30,7 +30,7 @@ public class Game {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
-    protected Game() {}
+    public Game() {}
 
     @PrePersist
     void onCreate() {
