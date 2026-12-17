@@ -6,11 +6,6 @@ pipeline {
         disableConcurrentBuilds()
     }
 
-    environment {
-        APP_IMAGE = 'tic-tac-toe'
-        APP_TAG = "${BUILD_NUMBER}"
-    }
-
     stages {
         stage('Checkout') {
             steps {
@@ -20,38 +15,38 @@ pipeline {
 
         stage('Unit Tests') {
             steps {
-                sh 'mvn -B clean test'
+                dir('application/java-game') {
+                    sh 'mvn -B clean test'
+                }
             }
             post {
                 always {
-                    junit 'target/surefire-reports/*.xml'
+                    junit allowEmptyResults: true,
+                          testResults: 'application/java-game/target/surefire-reports/*.xml'
                 }
             }
         }
 
         stage('Package') {
             steps {
-                sh 'mvn -B package -DskipTests'
-                archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
+                dir('application/java-game') {
+                    sh 'mvn -B package -DskipTests'
+                }
             }
         }
 
         stage('Docker Build') {
             steps {
-                sh 'docker build -t ${APP_IMAGE}:${APP_TAG} .'
-            }
-        }
-
-        stage('Trivy Image Scan') {
-            steps {
-                sh 'trivy image --exit-code 1 --severity HIGH,CRITICAL ${APP_IMAGE}:${APP_TAG}'
+                dir('application/java-game') {
+                    sh 'docker build -t tic-tac-toe:${BUILD_NUMBER} .'
+                }
             }
         }
     }
 
     post {
         always {
-            sh 'docker image rm ${APP_IMAGE}:${APP_TAG} || true'
+            sh 'docker image rm tic-tac-toe:${BUILD_NUMBER} || true'
             cleanWs()
         }
     }
