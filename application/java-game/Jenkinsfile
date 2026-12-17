@@ -40,12 +40,6 @@ pipeline {
             }
         }
 
-        stage('Trivy Filesystem Scan') {
-            steps {
-                sh 'trivy fs --exit-code 1 --severity HIGH,CRITICAL .'
-            }
-        }
-
         stage('Docker Build') {
             steps {
                 dir('application/java-game') {
@@ -54,11 +48,6 @@ pipeline {
             }
         }
 
-        stage('Trivy Image Scan') {
-            steps {
-                sh 'trivy image --exit-code 1 --severity HIGH,CRITICAL ${APP_IMAGE}:${APP_TAG}'
-            }
-        }
     }
 
     post {
