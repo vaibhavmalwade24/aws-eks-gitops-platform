@@ -20,7 +20,7 @@ pipeline {
 
         stage('Unit Tests') {
             steps {
-                sh './mvnw -B clean test'
+                sh 'mvn -B clean test'
             }
             post {
                 always {
@@ -31,7 +31,7 @@ pipeline {
 
         stage('Package') {
             steps {
-                sh './mvnw -B package -DskipTests'
+                sh 'mvn -B package -DskipTests'
                 archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
             }
         }
