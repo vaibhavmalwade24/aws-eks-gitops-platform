@@ -6,6 +6,11 @@ pipeline {
         disableConcurrentBuilds()
     }
 
+    environment {
+        APP_IMAGE = 'tic-tac-toe'
+        APP_TAG = "${BUILD_NUMBER}"
+    }
+
     stages {
         stage('Checkout') {
             steps {
@@ -35,18 +40,30 @@ pipeline {
             }
         }
 
+        stage('Trivy Filesystem Scan') {
+            steps {
+                sh 'trivy fs --exit-code 1 --severity HIGH,CRITICAL .'
+            }
+        }
+
         stage('Docker Build') {
             steps {
                 dir('application/java-game') {
-                    sh 'docker build -t tic-tac-toe:${BUILD_NUMBER} .'
+                    sh 'docker build -t ${APP_IMAGE}:${APP_TAG} .'
                 }
+            }
+        }
+
+        stage('Trivy Image Scan') {
+            steps {
+                sh 'trivy image --exit-code 1 --severity HIGH,CRITICAL ${APP_IMAGE}:${APP_TAG}'
             }
         }
     }
 
     post {
         always {
-            sh 'docker image rm tic-tac-toe:${BUILD_NUMBER} || true'
+            sh 'docker image rm ${APP_IMAGE}:${APP_TAG} || true'
             cleanWs()
         }
     }
