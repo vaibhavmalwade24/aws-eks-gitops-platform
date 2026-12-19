@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: tic-tac-toe
-          image: 396608780390.dkr.ecr.us-east-1.amazonaws.com/tic-tac-toe:11
+          image: 396608780390.dkr.ecr.us-east-1.amazonaws.com/tic-tac-toe:12
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
