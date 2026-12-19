@@ -12,6 +12,7 @@ pipeline {
         AWS_REGION = 'us-east-1'
         ECR_REGISTRY = '396608780390.dkr.ecr.us-east-1.amazonaws.com'
         ECR_REPOSITORY = '396608780390.dkr.ecr.us-east-1.amazonaws.com/tic-tac-toe'
+        GITOPS_REPO = 'git@github.com:vaibhavmalwade24/aws-eks-gitops-platform.git'
     }
 
     stages {
@@ -71,9 +72,41 @@ pipeline {
 
         stage('Push to ECR') {
             steps {
-                sh '''
-                    docker push ${ECR_REPOSITORY}:${APP_TAG}
-                '''
+                sh 'docker push ${ECR_REPOSITORY}:${APP_TAG}'
+            }
+        }
+
+        stage('Update GitOps Manifest') {
+            steps {
+                sshagent(credentials: ['github-gitops-ssh']) {
+                    sh '''
+                        set -e
+
+                        mkdir -p ~/.ssh
+                        ssh-keyscan -H github.com >> ~/.ssh/known_hosts
+
+                        git remote set-url origin ${GITOPS_REPO}
+
+                        git fetch origin main
+                        git rebase origin/main
+
+                        sed -i -E \
+                          "s|(image: ${ECR_REPOSITORY}:).*|\\1${APP_TAG}|" \
+                          kubernetes/apps/tic-tac-toe/deployment.yaml
+
+                        git config user.name "Jenkins CI"
+                        git config user.email "jenkins-ci@users.noreply.github.com"
+
+                        git add kubernetes/apps/tic-tac-toe/deployment.yaml
+
+                        if ! git diff --cached --quiet; then
+                            git commit -m "Update Tic-Tac-Toe image to ${APP_TAG}"
+                            git push origin HEAD:main
+                        else
+                            echo "No manifest changes detected"
+                        fi
+                    '''
+                }
             }
         }
     }
